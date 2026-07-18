@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-furniture_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-furniture_pass}
+      POSTGRES_DB: ${DB_DATABASE:-furniture_db}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-furniture_user}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USERNAME: ${DB_USERNAME:-furniture_user}
+      DB_PASSWORD: ${DB_PASSWORD:-furniture_pass}
+      DB_DATABASE: ${DB_DATABASE:-furniture_db}
+      NODE_ENV: ${NODE_ENV:-development}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      sh -c "npm run migration:run && npm run seed && node dist/main.js"
+
+volumes:
+  pgdata:
